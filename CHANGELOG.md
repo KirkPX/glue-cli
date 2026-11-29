@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.4.0
+
+### New
+
+- `send`, `edit`, `quote` and `subthread` refuse a message that speaks to a workspace member by
+  plain name, because a plain name gives that person no notice. A greeting ("Hey Sam and Alex,")
+  and a sentence that opens with a name and a comma ("Alex, would you…") count. A name used in
+  passing ("Sam's list") does not. The refusal prints the tag link to use for each name, or every
+  member who shares a first name. `--dry-run` shows the same refusal.
+
 ## 2.3.0
 
 ### New

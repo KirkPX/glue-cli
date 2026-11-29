@@ -2,6 +2,7 @@ import { messageText } from '../read-file.js';
 import { assertWritable, reportDryRun } from '../guardrails.js';
 import { GlueAPIClient } from '../../client-graphql.js';
 import { config, validateConfig } from '../../config.js';
+import { assertAddressedTagged, memberSearch } from '../addressed-names.js';
 import { reporter } from '../output.js';
 import { confirmText } from '../confirm-text.js';
 import { resolveRecipient, splitWorkspace } from '../resolve.js';
@@ -89,6 +90,7 @@ export async function subthreadCommand(anchorId: string, textArg: string | undef
     return;
   }
   assertGlueLinks(finalText);
+  await assertAddressedTagged(finalText, memberSearch(client));
 
   if (reportDryRun(opts, r, `Would start a ${makePublic ? 'public ' : ''}branch off ${messageId}: ${finalText}`)) return;
 
@@ -158,6 +160,7 @@ async function subthreadInThread(client: GlueAPIClient, parentId: string, text: 
     return;
   }
   assertGlueLinks(finalText);
+  await assertAddressedTagged(finalText, memberSearch(client));
 
   if (reportDryRun(opts, r, `Would start a ${makePublic ? 'public ' : ''}subthread in ${parentId}${makePublic ? ' (everyone in the workspace can open it)' : ''}: ${finalText}`)) return;
 
