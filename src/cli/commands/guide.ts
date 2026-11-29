@@ -169,6 +169,8 @@ glue delete-thread <id> --yes                 # Deletes the thread. Needs --yes 
 
 **Glue links:** \`https://app.glue.ai/thr_…/msg_…\`. A link with a backslash before an underscore (\`thr\\_…\` or \`thr%5C_…\`) does not open, so \`send\`, \`edit\` and \`subthread\` refuse it and print the corrected link.
 
+**Tag the people you speak to:** \`[Full Name](glue:usr_…)\`. A message that greets a member or opens a sentence with their name by plain text gives them no notice, so \`send\`, \`edit\`, \`quote\` and \`subthread\` refuse it and print the tag to use.
+
 ## Tone
 
 \`glue tone\` prints your tone file, \`tone.md\` in the settings folder (\`glue config path\`). It is plain writing for whoever drafts the message. **Read it before you draft.**

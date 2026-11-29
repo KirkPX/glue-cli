@@ -4,6 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { GlueAPIClient } from '../../client-graphql.js';
 import { validateConfig } from '../../config.js';
+import { assertAddressedTagged, memberSearch } from '../addressed-names.js';
 import { reporter } from '../output.js';
 import { confirmText } from '../confirm-text.js';
 import { shouldUpdate, saveLastSent, DedupeMatch } from '../last-sent.js';
@@ -135,6 +136,7 @@ export async function sendCommand(textArg: string | undefined, opts: {
     return;
   }
   assertGlueLinks(finalText);
+  await assertAddressedTagged(finalText, memberSearch(client));
 
   // Resolve --to names to user IDs
   let recipientIds: string[] | undefined;

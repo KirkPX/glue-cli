@@ -3,6 +3,7 @@ import { assertWritable, reportDryRun } from '../guardrails.js';
 import { UsageError } from '../../errors.js';
 import { GlueAPIClient } from '../../client-graphql.js';
 import { validateConfig, config } from '../../config.js';
+import { assertAddressedTagged, memberSearch } from '../addressed-names.js';
 import { reporter } from '../output.js';
 import { StreamService } from '../../client-realtime.js';
 import { confirmText } from '../confirm-text.js';
@@ -34,6 +35,7 @@ export async function quoteCommand(messageId: string, textArg: string | undefine
     r.warn('Quote cancelled.');
     return;
   }
+  await assertAddressedTagged(finalText, memberSearch(client));
 
   if (reportDryRun(opts, r, `Would quote message ${messageId}: ${finalText}`)) return;
 
