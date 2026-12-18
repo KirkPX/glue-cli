@@ -116,6 +116,24 @@ export class LoginError extends ConfigError {
   }
 }
 
+/**
+ * Glue knows the thread, but this account is not one of its recipients, so Glue answers with a
+ * ThreadPreview: no messages and no recipients. `code` lets a program tell this apart from a thread
+ * that does not exist, which stays a UsageError with no code.
+ */
+export class NotARecipientError extends Error {
+  readonly code = 'not_a_recipient';
+  readonly threadId: string;
+  readonly hint: string;
+
+  constructor(threadId: string) {
+    super(`You are not a recipient of thread ${threadId}, so Glue shows only a preview of it, with no messages.`);
+    this.name = 'NotARecipientError';
+    this.threadId = threadId;
+    this.hint = 'Ask someone in the thread to add you, or to read it for you.';
+  }
+}
+
 /** The person pressed Ctrl-C at a prompt. The top-level handler exits 130, as a shell does. */
 export class InterruptedError extends Error {
   constructor() {

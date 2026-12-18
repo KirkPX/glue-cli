@@ -1,5 +1,6 @@
-import { GlueAPIClient } from '../../client-graphql.js';
+import { GlueAPIClient, isThreadPreview } from '../../client-graphql.js';
 import { validateConfig } from '../../config.js';
+import { NotARecipientError } from '../../errors.js';
 import { reporter } from '../output.js';
 import { idFrom } from '../resolve.js';
 import { isWorkspaceId, threadVisibility } from '../../visibility.js';
@@ -14,6 +15,7 @@ export async function threadCommand(idOrLink: string, opts: { limit?: string; ol
   // flips to the first N, the original behavior.
   const direction = opts.oldest ? 'oldest' : 'newest';
   const thread = await client.getThread(id, limit, { direction });
+  if (isThreadPreview(thread)) throw new NotARecipientError(id);
 
   const recipients = thread.recipients?.edges?.map((e: any) => e.node) || [];
   const visibility = threadVisibility(recipients);

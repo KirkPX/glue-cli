@@ -26,6 +26,8 @@ Read [docs/cross-platform.md](docs/cross-platform.md) first. The short version:
 - **Site-specific values:** IDs, names and prefixes belong in the settings file,
   never in the code. See [docs/configuration.md](docs/configuration.md).
 - **Errors:** throw the types in `src/errors.ts`, with a hint that gives the next step.
+  Check the shape of each answer from Glue before you read into it, so a raw
+  JavaScript error never reaches the user. Name the command, the ID and the cause.
 - **Network:** every request has an explicit timeout. Retries are limited, and never
   repeat an unsafe write. Tests mock the service. A live test must be opt-in.
 - **Secrets:** never in repo files or in the settings file.

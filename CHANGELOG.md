@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.4.1
+
+### Fixed
+
+- `glue thread` and `glue download thr_…` on a thread you are not in now say "not a recipient",
+  with the hint to ask someone in the thread to add you. Before, they failed with
+  `Cannot read properties of undefined (reading 'edges')`. In JSON the error carries
+  `"code": "not_a_recipient"`. `NotARecipientError` and `isThreadPreview` are exported from the
+  library. Thanks to Andre Muntianov.
+- Updated `ws` and `semver` in the lockfile, to clear two security advisories.
+
 ## 2.4.0
 
 ### New

@@ -256,6 +256,10 @@ Errors always go to stderr as JSON:
 {"error": true, "message": "...", "hint": "..."}  # hint optional
 \`\`\`
 
+An error a program may need to tell apart also has a \`code\`. \`not_a_recipient\`: the
+thread exists, but you are not in it, so Glue shows only a preview (\`thread\`, \`download thr_…\`).
+A thread that does not exist has no \`code\`.
+
 When a \`hint\` field is present, **read it before drawing conclusions**. Hints
 exist precisely because past agents have misdiagnosed CLI bugs as Glue API
 limitations and proposed bad workarounds. If a hint says "this is a CLI bug,
