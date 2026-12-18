@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as crypto from 'crypto';
 import { config, signInHint } from './config.js';
-import { ApiError, UsageError } from './errors.js';
+import { ApiError, NotARecipientError, UsageError } from './errors.js';
 import { TRANSFER_TIMEOUT_MS, request, extractSafeDetail, type RetryMode } from './client.js';
 import { TokenRefreshService } from './services/token-refresh.js';
 import { toRecipientRole, type JoinableBy, type RecipientRole } from './visibility.js';
@@ -43,6 +43,11 @@ export const graphqlFetch = async (uri: RequestInfo | URL, init: RequestInit = {
     hint: response.status === 401 ? signInHint() : undefined,
   });
 };
+
+/** Glue answers `node` with a ThreadPreview, not a Thread, when this account is not one of the thread's recipients. */
+export function isThreadPreview(node: unknown): boolean {
+  return (node as { __typename?: unknown } | null | undefined)?.__typename === 'ThreadPreview';
+}
 
 export class GlueAPIClient {
   private client;
@@ -195,6 +200,7 @@ export class GlueAPIClient {
       query: gql`
         query Thread($threadId: ID!, $first: Int, $last: Int, $after: String, $before: String) {
           node(id: $threadId) {
+            __typename
             ... on Thread {
               id
               subject
@@ -277,6 +283,7 @@ export class GlueAPIClient {
 
     while (hasPreviousPage) {
       const thread = await this.getThread(threadId, 100, { direction: 'newest', cursor });
+      if (isThreadPreview(thread)) throw new NotARecipientError(threadId);
       const edges = thread.messages.edges;
 
       messages = messages.concat(edges.map((edge: any) => edge.node));

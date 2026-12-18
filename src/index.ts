@@ -31,7 +31,7 @@ program.configureOutput({
 program
   .name('glue')
   .description('Glue Groups CLI — messaging, threads, reactions, edits. Run `glue guide` for a full agent-oriented reference.')
-  .version('2.4.0')
+  .version('2.4.1')
   .option('--json', 'Print JSON, even at a terminal')
   .addOption(new Option('--pretty', 'Print readable text, even in a pipe').hideHelp())
   .option('--read-only', 'Refuse any command that would change data')
@@ -659,7 +659,7 @@ program
 // for a pipe.
 program.parseAsync().catch(async (error: unknown) => {
   const { resolveFormat } = await import('./cli/output.js');
-  const { InterruptedError, graphqlErrorHint, safeErrorMessage } = await import('./errors.js');
+  const { InterruptedError, NotARecipientError, graphqlErrorHint, safeErrorMessage } = await import('./errors.js');
   // Ctrl-C at a prompt: a person is at the terminal and knows why it stopped.
   if (error instanceof InterruptedError) {
     console.error(error.message);
@@ -670,9 +670,11 @@ program.parseAsync().catch(async (error: unknown) => {
   const rawHint = (error as { hint?: unknown })?.hint ?? graphqlErrorHint(error);
   const hint = typeof rawHint === 'string' && rawHint ? safeErrorMessage(rawHint) : undefined;
   const stack = program.opts().verbose && error instanceof Error && error.stack ? safeErrorMessage(error.stack) : undefined;
+  // A code names an error a program may need to tell apart. Only errors that declare one carry it.
+  const code = error instanceof NotARecipientError ? error.code : undefined;
 
   if (resolveFormat(program.opts()) === 'json') {
-    console.error(JSON.stringify({ error: true, message, ...(hint ? { hint } : {}), ...(stack ? { stack } : {}) }));
+    console.error(JSON.stringify({ error: true, ...(code ? { code } : {}), message, ...(hint ? { hint } : {}), ...(stack ? { stack } : {}) }));
   } else {
     console.error(`Error: ${message}`);
     if (hint) console.error(hint);

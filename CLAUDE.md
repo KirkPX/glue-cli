@@ -63,6 +63,7 @@ const me = await client.getMe();
 ## Conventions
 
 - Commands print JSON when piped and readable text at a terminal. Errors go to stderr, with an optional `hint`. Read it before diagnosing.
+- **Every error says what went wrong and what to do next.** A raw JavaScript error (`Cannot read properties of undefined`) reaching the user is a bug. Glue's answers can change shape, and some shapes are ordinary: a thread you are not in comes back as a `ThreadPreview` with no messages. Check the shape of each answer before you read into it. When it is not what the code expects, throw a typed error from `src/errors.ts` that names the command, the ID and the cause, with a `hint` that gives the next step. Give a case a caller may act on its own `code` (as `not_a_recipient` does). Add a test that feeds the odd shape and checks the message.
 - Follow [CONTRIBUTING.md](CONTRIBUTING.md). Verify with `npm run typecheck && npm test`.
 - Use server-side filtering (`ThreadsFilter.matchMessages`, `recipientId`, `match`) over client-side
 - No hardcoded IDs — resolve names to IDs via API
