@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.4
+
+- Update the library that keeps your sign-in in the system keychain. `@apollo/client` and `stream-chat` are updated too.
+
 ## 2.4.3
 
 - Install and update with one line, with no Git and no build. See the README.
