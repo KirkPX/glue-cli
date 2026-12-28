@@ -15,9 +15,28 @@ const NOT_WRITES = new Set(["config set", "rename-audit"]);
 
 type Page = { name: string; text: string };
 
-/** The help page of every command that has no subcommands, at any depth. Each page is a new process. */
+// Each help page is a new process. A large CLI has over 100, and starting them all at once leaves
+// no processor time for the other tests on a small CI machine.
+const AT_ONCE = 4;
+let running = 0;
+const waiting: (() => void)[] = [];
+
+async function helpPage(name: string[]): Promise<string> {
+  if (running >= AT_ONCE) await new Promise<void>((go) => waiting.push(go));
+  else running++;
+  try {
+    return (await exec(process.execPath, [dist, ...name, "--help"])).stdout;
+  } finally {
+    // Hand the place to the next one, or give it up.
+    const next = waiting.shift();
+    if (next) next();
+    else running--;
+  }
+}
+
+/** The help page of every command that has no subcommands, at any depth. */
 async function leaves(name: string[] = []): Promise<Page[]> {
-  const { stdout: text } = await exec(process.execPath, [dist, ...name, "--help"]);
+  const text = await helpPage(name);
   const listed = text.split(/^Commands:$/m)[1] ?? "";
   const subs = [...listed.matchAll(/^ {2}([a-z][\w-]*)/gm)].map((m) => m[1]!).filter((s) => s !== "help");
   if (subs.length === 0) return [{ name: name.join(" "), text }];
