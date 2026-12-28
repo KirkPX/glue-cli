@@ -174,9 +174,10 @@ export function redact(value: string, show = 4): string {
 export function safeErrorMessage(raw: string): string {
   return raw
     .replace(/(?<=:\/{2})[^@\s/]+@/g, '****@')
-    .replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]+/gi, '$1 ****')
+    .replace(/\b(Bearer)\s+[A-Za-z0-9._~+/=-]{6,}/gi, '$1 ****')
+    .replace(/\b(Basic)\s+[A-Za-z0-9+/=]{8,}/gi, '$1 ****')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?/g, '****')
-    .replace(/\b(key|token|access_token|refresh_token|id_token)=[^&\s"']+/gi, '$1=****');
+    .replace(/\b(api_?key|key|password|secret|token|access_token|refresh_token|id_token)=[^&\s"']+/gi, '$1=****');
 }
 
 /**

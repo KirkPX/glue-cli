@@ -20,30 +20,31 @@ change can be previewed or blocked, and your sign-in stays in the OS keychain.
 
 ## Install
 
-You need **Node.js 22.18, 24.11 or newer** and Git.
+You need **Node.js 22.18, 24.11 or newer**.
+
+```bash
+npm install -g https://github.com/KirkPX/glue-cli/releases/latest/download/glue-cli.tgz
+glue login
+```
+
+To update, run the same install line again. `glue doctor` checks the install and prints the fix
+for anything wrong.
+
+On Windows, install Node with `winget install OpenJS.NodeJS.LTS`, then use a **new** PowerShell
+window, because an open window keeps the old PATH. You need no compiler.
+
+### Install from source
+
+To read or change the code, clone it. This also needs Git (`winget install Git.Git` on Windows).
 
 ```bash
 cd ~
 git clone https://github.com/KirkPX/glue-cli.git
 cd glue-cli
 npm run setup
-glue login
 ```
 
-`cd ~` puts the tool in your home folder. A PowerShell window can open in a system folder, where
-the clone would fail or be hard to find. To update later:
-
-```bash
-cd ~/glue-cli
-git pull
-npm run setup
-```
-
-`npm run setup` installs, builds, links, and then tells you where you stand. If the `glue`
-command is not reachable yet, it says so and prints the fix.
-
-On Windows, install Node and Git with `winget install OpenJS.NodeJS.LTS Git.Git`, then use a **new** PowerShell
-window, because an open window keeps the old PATH. You need no compiler.
+To update it, run `git pull` and `npm run setup` in that folder.
 
 ## Sign in
 
@@ -247,7 +248,7 @@ Agents can also run `glue guide` in any project for the full reference.
 
 ```bash
 glue doctor        # install, settings file, credential store, sign-in
-npm run doctor     # the same check, when the command itself is not found
+npm run doctor     # from source: the same check, when the command is not found
 ```
 
 - **"Not signed in"**: run `glue login`, or set `GLUE_REFRESH_TOKEN`.
@@ -263,7 +264,8 @@ glue logout                         # removes the saved sign-in; run this first
 npm uninstall -g @kirkpx/glue-cli
 ```
 
-The settings folder stays. `glue config path` shows where it is, before you uninstall.
+If you installed from source, delete the `~/glue-cli` folder too. The settings folder stays.
+`glue config path` shows where it is, before you uninstall.
 
 ## Develop
 
