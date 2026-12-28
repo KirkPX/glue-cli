@@ -7,6 +7,7 @@ import { assertAddressedTagged, memberSearch } from '../addressed-names.js';
 import { reporter } from '../output.js';
 import { StreamService } from '../../client-realtime.js';
 import { confirmText } from '../confirm-text.js';
+import { assertGlueLinks } from '../glue-links.js';
 
 export async function quoteCommand(messageId: string, textArg: string | undefined, opts: {
   textFile?: string;
@@ -30,11 +31,12 @@ export async function quoteCommand(messageId: string, textArg: string | undefine
     throw new UsageError(`message ${messageId} is missing stream metadata`);
   }
 
-  const finalText = opts.yes ? text : await confirmText(text);
+  const finalText = opts.yes || opts.dryRun ? text : await confirmText(text);
   if (finalText === null) {
     r.warn('Quote cancelled.');
     return;
   }
+  assertGlueLinks(finalText);
   await assertAddressedTagged(finalText, memberSearch(client));
 
   if (reportDryRun(opts, r, `Would quote message ${messageId}: ${finalText}`)) return;

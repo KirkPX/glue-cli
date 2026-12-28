@@ -3,7 +3,17 @@
 [![CI](https://github.com/KirkPX/glue-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/KirkPX/glue-cli/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Command-line client for [Glue](https://glue.co) — threads, messages, groups, reactions, drafts, notifications, and a real-time event stream, over Glue's GraphQL API and its GetStream chat layer. JSON output by default, `--pretty` for humans. Built to be driven by both people and AI agents.
+Read, search and send [Glue](https://glue.co) messages from the terminal, and watch threads live.
+Built for people, scripts and AI agents.
+
+```bash
+glue threads                                         # your recent threads
+glue thread thr_123                                  # read one
+glue send "On it" --thread thr_123 --dry-run         # preview a reply, send nothing
+glue watch                                           # new messages as they arrive
+```
+
+Unofficial: this project is not affiliated with Glue.
 
 Runs on macOS, Windows and Linux. Output is readable at a terminal and JSON in a pipe, every
 change can be previewed or blocked, and your sign-in stays in the OS keychain.

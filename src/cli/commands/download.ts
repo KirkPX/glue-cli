@@ -159,5 +159,5 @@ export async function downloadCommand(
     r.result({ outDir, downloaded, failed });
   }
 
-  if (failed.length && downloaded.length === 0) process.exit(1);
+  if (failed.length && downloaded.length === 0) process.exitCode = 1;
 }

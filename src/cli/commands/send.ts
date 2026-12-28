@@ -12,7 +12,7 @@ import { idFrom, resolveRecipient, splitWorkspace } from '../resolve.js';
 import { assertGlueLinks } from '../glue-links.js';
 import { similarityRatio, SIMILARITY_THRESHOLD } from '../similarity.js';
 import { saveUndo } from '../undo.js';
-import { UsageError } from '../../errors.js';
+import { RefusedError, UsageError } from '../../errors.js';
 
 const PREVIEW_LEN = 80;
 
@@ -32,8 +32,6 @@ function humanElapsed(ms: number): string {
 function emitAmbiguousRefusal(match: DedupeMatch, newText: string, ratio: number): never {
   const pct = Math.round(ratio * 100);
   const lines = [
-    'AMBIGUOUS SEND REFUSED — likely a different topic, not a correction.',
-    '',
     'Previous message:',
     `  id:        ${match.messageId}`,
     `  sent:      ${humanElapsed(match.elapsedMs)}`,
@@ -49,8 +47,7 @@ function emitAmbiguousRefusal(match: DedupeMatch, newText: string, ratio: number
     '',
     'Re-run with one of these flags to proceed.',
   ];
-  console.error(lines.join('\n'));
-  process.exit(2);
+  throw new RefusedError('AMBIGUOUS SEND REFUSED — likely a different topic, not a correction.', lines.join('\n'));
 }
 
 export async function sendCommand(textArg: string | undefined, opts: {
@@ -112,8 +109,6 @@ export async function sendCommand(textArg: string | undefined, opts: {
       const groupId = target.recipients?.edges?.find(e => e.node.id.startsWith('grp_'))?.node.id;
       const groupLabel = target.subject || 'this group';
       const lines = [
-        'REFUSED — --thread points at a GROUP CHAT, not a thread.',
-        '',
         `"${groupLabel}" is the group's main chat timeline (threadType: groupChat).`,
         'Sending here posts a loose chat message that scatters in the channel feed —',
         'NOT a discrete, subject-titled thread inside the group.',
@@ -125,12 +120,11 @@ export async function sendCommand(textArg: string | undefined, opts: {
         '',
         'Only if you truly want a loose message in the running chat, re-run with --chat.',
       ];
-      console.error(lines.join('\n'));
-      process.exit(2);
+      throw new RefusedError('REFUSED — --thread points at a GROUP CHAT, not a thread.', lines.join('\n'));
     }
   }
 
-  const finalText = opts.yes ? text : await confirmText(text);
+  const finalText = opts.yes || opts.dryRun ? text : await confirmText(text);
   if (finalText === null) {
     r.warn('Message cancelled.');
     return;
@@ -181,7 +175,7 @@ export async function sendCommand(textArg: string | undefined, opts: {
       saveUndo(candidate.messageId, candidate.previousText, candidate.threadId);
     }
     const updated = await client.updateMessage(candidate.messageId, finalText);
-    console.error(`Updated message ${candidate.messageId} (sent within last 5 min)`);
+    r.note(`Updated message ${candidate.messageId} (sent within last 5 min)`);
     saveLastSent(updated.id, updated.threadID, recipientIds, finalText);
 
     if (r.format === 'pretty') {
@@ -203,10 +197,10 @@ export async function sendCommand(textArg: string | undefined, opts: {
         if (!fs.statSync(resolved).isFile()) {
           throw new UsageError(`--attach cannot read "${resolved}": it is a folder, not a file.`);
         }
-        console.error(`Uploading ${path.basename(resolved)}...`);
+        r.note(`Uploading ${path.basename(resolved)}...`);
         const fileId = await client.uploadFile(resolved);
         attachmentIds.push(fileId);
-        console.error(`  Uploaded: ${fileId}`);
+        r.note(`  Uploaded: ${fileId}`);
       }
     }
 

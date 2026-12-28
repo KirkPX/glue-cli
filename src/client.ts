@@ -43,7 +43,9 @@ export function resolveTimeoutMs(fallback = DEFAULT_TIMEOUT_MS): number {
   return loadSettings().timeoutMs ?? fallback;
 }
 
+/** Progress for a person. A script reads only the final error, so nothing is written for one. */
 function announceRetry(info: RetryInfo): void {
+  if (!process.stderr.isTTY) return;
   console.error(
     `${info.operation}: ${info.reason}. Retrying in ${Math.ceil(info.delayMs / 1000)}s ` +
       `(attempt ${info.attempt + 1} of ${info.maxAttempts}).`,

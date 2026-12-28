@@ -1,7 +1,20 @@
-import { writeConfig } from '../cli/config-store.js';
+import { readConfig, writeConfig } from '../cli/config-store.js';
 import { requireRenewalSetting, signInHint } from '../config.js';
 import { request, extractSafeDetail } from '../client.js';
+import { withRefreshLock } from './refresh-lock.js';
 import { LoginError, NetworkError, TimeoutError } from '../errors.js';
+
+const BUFFER_MS = 5 * 60_000;
+
+/** When an access token expires, in milliseconds. 0 when it cannot be read, so it is renewed on first use. */
+function expiryOf(token: string): number {
+  try {
+    const { exp } = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString());
+    return Number.isFinite(exp) ? exp * 1000 : 0;
+  } catch {
+    return 0;
+  }
+}
 
 export class TokenRefreshService {
   private refreshToken: string;
@@ -13,16 +26,7 @@ export class TokenRefreshService {
     this.refreshToken = refreshToken;
     if (initialAccessToken) {
       this.accessToken = initialAccessToken;
-      // Parse JWT to get expiration
-      try {
-        const payload = JSON.parse(
-          Buffer.from(initialAccessToken.split('.')[1], 'base64').toString()
-        );
-        this.expiresAt = payload.exp * 1000; // Convert to milliseconds
-      } catch (e) {
-        // If parsing fails, token will be refreshed on first use
-        this.expiresAt = 0;
-      }
+      this.expiresAt = expiryOf(initialAccessToken);
     }
   }
 
@@ -32,12 +36,24 @@ export class TokenRefreshService {
    */
   async getValidToken(): Promise<string> {
     // Check if current token is still valid (with 5 min buffer)
-    if (this.accessToken && Date.now() < this.expiresAt - 300000) {
+    if (this.accessToken && Date.now() < this.expiresAt - BUFFER_MS) {
       return this.accessToken;
     }
 
-    // Refresh token
-    return await this.refreshAccessToken();
+    if (this.opts.persist === false) return await this.refreshAccessToken();
+    return await withRefreshLock(async () => {
+      // Another command may have renewed this same sign-in while this one waited.
+      const saved = readConfig();
+      if (saved.accessToken && saved.refreshToken === this.refreshToken) {
+        const expiresAt = expiryOf(saved.accessToken);
+        if (Date.now() < expiresAt - BUFFER_MS) {
+          this.accessToken = saved.accessToken;
+          this.expiresAt = expiresAt;
+          return this.accessToken;
+        }
+      }
+      return await this.refreshAccessToken();
+    });
   }
 
   /**
@@ -67,12 +83,18 @@ export class TokenRefreshService {
 
     const body = await response.text();
     if (!response.ok) {
-      throw new LoginError(`Could not refresh the sign-in: ${extractSafeDetail(body)}`, relogin);
+      throw new LoginError(`Could not refresh the sign-in: ${extractSafeDetail(body).replaceAll(this.refreshToken, '****')}`, relogin);
     }
 
-    const data = JSON.parse(body);
+    let data: { id_token?: string; expires_in?: string | number; refresh_token?: string };
+    try {
+      data = JSON.parse(body);
+    } catch {
+      throw new LoginError('Could not refresh the sign-in: the reply was not JSON.', relogin);
+    }
+    if (!data?.id_token) throw new LoginError('Could not refresh the sign-in: the reply held no token.', relogin);
     this.accessToken = data.id_token;
-    this.expiresAt = Date.now() + data.expires_in * 1000;
+    this.expiresAt = Date.now() + Number(data.expires_in) * 1000;
 
     // Update refresh token if it changed
     if (data.refresh_token && data.refresh_token !== this.refreshToken) {

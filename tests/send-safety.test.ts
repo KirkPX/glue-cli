@@ -53,7 +53,9 @@ describe('send safety', () => {
   it('refuses a group chat and prints the exact fix', async () => {
     const result = await send('hello', '--thread', 'thr_group');
     expect(result.code).toBe(2);
-    expect(result.stderr).toContain('glue send "<text>" --to grp_one --subject "<subject>"');
+    const refusal = JSON.parse(result.stderr);
+    expect(refusal).toMatchObject({ error: true, message: expect.stringContaining('REFUSED') });
+    expect(refusal.hint).toContain('glue send "<text>" --to grp_one --subject "<subject>"');
     expect(glue.callsTo('SendMessage')).toHaveLength(0);
   });
 
@@ -61,6 +63,19 @@ describe('send safety', () => {
     const result = await send('hello', '--thread', 'thr_group', '--chat');
     expect(result.code).toBe(0);
     expect(glue.callsTo('SendMessage')).toHaveLength(1);
+  });
+
+  it.each([
+    ['send', ['send', 'hello', '--thread', 'thr_one']],
+    ['edit', ['edit', 'msg_one', 'hello']],
+    ['quote', ['quote', 'msg_one', 'hello']],
+    ['subthread', ['subthread', 'thr_one', 'hello', '--to', 'usr_other']],
+  ])('%s --dry-run needs no --yes, and changes nothing', async (_name, args) => {
+    const result = await run([...args, '--dry-run'], { home: home.home, apiUrl: glue.url });
+    expect(result.stderr).toBe('');
+    expect(result.code).toBe(0);
+    expect(JSON.parse(result.stdout)).toMatchObject({ dryRun: true });
+    expect(glue.calls.filter((call) => /^(Send|Update|Create)/.test(call.operationName))).toHaveLength(0);
   });
 
   it('a first send creates a message and remembers it', async () => {

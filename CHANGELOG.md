@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.2
+
+### Fixed
+
+- `send`, `edit`, `quote` and `subthread` with `--dry-run` no longer ask for confirmation, so a script
+  can preview without `--yes`.
+- Two commands that renew the sign-in at the same moment now share one renewal.
+- The two refusals of `glue send` that exit 2 are JSON when the output is piped, like every other error.
+- `quote` checks Glue links in the text, as `send` and `edit` already did.
+- Upload and retry progress no longer mixes with errors in piped output.
+- `axios`, which the chat service's library uses, moves to a release with a security fix.
+
 ## 2.4.1
 
 ### Fixed

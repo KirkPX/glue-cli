@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createServer, type Server } from 'http';
 import type { AddressInfo } from 'net';
-import { writeFileSync } from 'fs';
+import { chmodSync, readdirSync, writeFileSync } from 'fs';
 import path from 'path';
 import { run, tempHome } from './helpers/cli.js';
 import { FakeGlue, message } from './helpers/fake-glue.js';
@@ -31,6 +31,7 @@ const glue = new FakeGlue({
     ]),
   }),
   DeleteMessage: () => ({ deleteMessage: true }),
+  Me: () => ({ me: { __typename: 'User', id: 'usr_test', name: 'Test', email: 'test@example.test' } }),
 });
 
 let storage: Server;
@@ -188,5 +189,65 @@ describe('token refresh', () => {
     const error = JSON.parse(result.stderr);
     expect(error.message).toContain('TOKEN_EXPIRED');
     expect(error.hint).toContain('glue login --force');
+  });
+
+  const jwt = (minutes: number) =>
+    `h.${Buffer.from(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + minutes * 60 })).toString('base64')}.s`;
+
+  async function withTokenServer(reply: () => string, work: (env: Record<string, string>) => Promise<void>): Promise<number> {
+    let requests = 0;
+    const auth = createServer((_, res) => {
+      requests += 1;
+      // Slow enough that a second command arrives while the first is still renewing.
+      setTimeout(() => res.writeHead(200, { 'content-type': 'application/json' }).end(reply()), 300);
+    });
+    await new Promise<void>((resolve) => auth.listen(0, '127.0.0.1', () => resolve()));
+    const saved = path.join(home.configDir, 'credentials.json');
+    writeFileSync(saved, JSON.stringify({ 'apiKey:refreshToken': 'secret-refresh', 'apiKey:accessToken': jwt(-5) }), { mode: 0o600 });
+    try {
+      await work({ GLUE_USER_ID: 'usr_test', GLUE_TOKEN_URL: `http://127.0.0.1:${(auth.address() as AddressInfo).port}/token` });
+    } finally {
+      await new Promise<void>((resolve) => auth.close(() => resolve()));
+      writeFileSync(saved, '{}');
+    }
+    return requests;
+  }
+
+  it('two commands at once, then a third, renew the sign-in once', async () => {
+    const requests = await withTokenServer(
+      () => JSON.stringify({ id_token: jwt(60), expires_in: '3600', refresh_token: 'secret-refresh' }),
+      async (env) => {
+        const me = () => run(['me'], { home: home.home, apiUrl: glue.url, signedOut: true, env });
+        const both = await Promise.all([me(), me()]);
+        expect(both.map((result) => result.stderr)).toEqual(['', '']);
+        expect((await me()).code).toBe(0);
+      },
+    );
+    expect(requests).toBe(1);
+    expect(readdirSync(home.configDir).filter((name) => name.includes('refresh'))).toEqual([]);
+  });
+
+  // Windows ignores these modes, and root may write anywhere.
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)('renews when the settings folder is read-only', async () => {
+    const requests = await withTokenServer(
+      () => JSON.stringify({ id_token: jwt(60), expires_in: '3600', refresh_token: 'secret-refresh' }),
+      async (env) => {
+        chmodSync(home.configDir, 0o500);
+        try {
+          expect((await run(['me'], { home: home.home, apiUrl: glue.url, signedOut: true, env })).code).toBe(0);
+        } finally {
+          chmodSync(home.configDir, 0o700);
+        }
+      },
+    );
+    expect(requests).toBe(1);
+  });
+
+  it('a reply that is not JSON is a sign-in error, not a crash', async () => {
+    await withTokenServer(() => '<html>busy</html>', async (env) => {
+      const result = await run(['me'], { home: home.home, apiUrl: glue.url, signedOut: true, env });
+      expect(result.code).toBe(1);
+      expect(JSON.parse(result.stderr).message).toContain('the reply was not JSON');
+    });
   });
 });

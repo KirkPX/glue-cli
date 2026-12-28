@@ -23,7 +23,7 @@ export async function editCommand(messageId: string, textArg: string | undefined
   validateConfig();
   const client = new GlueAPIClient();
 
-  const finalText = opts.yes ? text : await confirmText(text);
+  const finalText = opts.yes || opts.dryRun ? text : await confirmText(text);
   if (finalText === null) {
     r.warn('Edit cancelled.');
     return;

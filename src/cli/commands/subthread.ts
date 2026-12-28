@@ -84,7 +84,7 @@ export async function subthreadCommand(anchorId: string, textArg: string | undef
     throw new UsageError('A branch needs at least one person or group as well as the workspace.');
   }
 
-  const finalText = opts.yes ? text : await confirmText(text);
+  const finalText = opts.yes || opts.dryRun ? text : await confirmText(text);
   if (finalText === null) {
     r.warn('Branch cancelled.');
     return;
@@ -154,7 +154,7 @@ async function subthreadInThread(client: GlueAPIClient, parentId: string, text: 
   }
   if (opts.private) makePublic = false;
 
-  const finalText = opts.yes ? text : await confirmText(text);
+  const finalText = opts.yes || opts.dryRun ? text : await confirmText(text);
   if (finalText === null) {
     r.warn('Subthread cancelled.');
     return;
