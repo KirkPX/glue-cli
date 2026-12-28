@@ -1,6 +1,6 @@
 {
   "name": "@kirkpx/glue-cli",
-  "version": "2.4.2",
+  "version": "2.4.3",
   "description": "Read, search and send Glue (glue.co) messages from the terminal, and watch threads live",
   "main": "./dist/lib.js",
   "types": "./dist/lib.d.ts",

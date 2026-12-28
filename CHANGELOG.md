@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.3
+
+- Install and update with one line, with no Git and no build. See the README.
+- Error messages also hide passwords, secrets and Basic credentials.
+
 ## 2.4.2
 
 ### Fixed
