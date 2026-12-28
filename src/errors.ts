@@ -108,6 +108,15 @@ export class UsageError extends ConfigError {
   }
 }
 
+/** The CLI understood the request and will not do it as given. Exits 2, so a script can tell it from a failure. */
+export class RefusedError extends UsageError {
+  readonly exitCode = 2;
+  constructor(message: string, hint?: string) {
+    super(message, hint);
+    this.name = 'RefusedError';
+  }
+}
+
 /** Sign-in could not complete. */
 export class LoginError extends ConfigError {
   constructor(message: string, hint?: string) {

@@ -59,9 +59,9 @@ glue edit <messageId> "<text>" --yes                              # Edit
 glue quote <messageId> "<text>" --yes                             # Quote-reply
 ```
 
-Without `--yes`, the CLI prints a confirmation prompt to stderr — agents should use `--yes` after getting approval in-conversation. **This applies to `glue edit` too**: it triggers the same tone-confirmation prompt, and without `--yes` the command hangs waiting for input (silently, if backgrounded).
+Without `--yes`, the CLI prints a confirmation prompt to stderr — agents should use `--yes` after getting approval in-conversation. **This applies to `glue edit` too.** With no terminal to ask at, the command refuses and sends nothing. `--dry-run` never asks.
 
-For long messages, write to a temp file first and pass `"$(cat /tmp/glue-msg.txt)"` — avoids shell-quoting bugs.
+For long messages, write to a file and pass `--text-file <path>` — avoids shell-quoting bugs, on every system.
 
 ### Sending a series of messages — `--new` vs `--update`
 
@@ -185,7 +185,7 @@ glue watch [--thread <id>] [--renames]        # Real-time NDJSON event stream
 glue thread-activity <id> [--renames]         # Timeline events (renames, branch events)
 ```
 
-For JSON parsing (piping to scripts), omit `--pretty`. For human display, include it.
+Output is JSON when piped, and readable text at a terminal. `--json` and `--pretty` force one or the other.
 
 ## Management Commands
 

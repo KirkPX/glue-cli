@@ -1,7 +1,10 @@
 #!/usr/bin/env node
+import { createRequire } from 'node:module';
 import { Command, Option } from 'commander';
 import { count, positive } from './cli/parse.js';
 import { setCacheDisabled } from './services/cache.js';
+
+const { version } = createRequire(import.meta.url)('../package.json') as { version: string };
 
 // Exit cleanly when a downstream consumer closes the pipe early (e.g. `glue … | head`).
 // Without this, the next stdout/stderr write throws an uncaught EPIPE and the CLI dies
@@ -31,7 +34,7 @@ program.configureOutput({
 program
   .name('glue')
   .description('Glue Groups CLI — messaging, threads, reactions, edits. Run `glue guide` for a full agent-oriented reference.')
-  .version('2.4.1')
+  .version(version)
   .option('--json', 'Print JSON, even at a terminal')
   .addOption(new Option('--pretty', 'Print readable text, even in a pipe').hideHelp())
   .option('--read-only', 'Refuse any command that would change data')
@@ -659,7 +662,7 @@ program
 // for a pipe.
 program.parseAsync().catch(async (error: unknown) => {
   const { resolveFormat } = await import('./cli/output.js');
-  const { InterruptedError, NotARecipientError, graphqlErrorHint, safeErrorMessage } = await import('./errors.js');
+  const { InterruptedError, NotARecipientError, RefusedError, graphqlErrorHint, safeErrorMessage } = await import('./errors.js');
   // Ctrl-C at a prompt: a person is at the terminal and knows why it stopped.
   if (error instanceof InterruptedError) {
     console.error(error.message);
@@ -680,5 +683,5 @@ program.parseAsync().catch(async (error: unknown) => {
     if (hint) console.error(hint);
     if (stack) console.error(stack);
   }
-  process.exitCode = 1;
+  process.exitCode = error instanceof RefusedError ? error.exitCode : 1;
 });

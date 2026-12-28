@@ -1,5 +1,6 @@
 {
   "exceptions": {
-    "AUTH-NO-EXTERNAL": "Glue's Google sign-in works only through Firebase signInWithPopup. The browser sign-in page loads that one library, pinned to an exact version, and nothing else (Permitted Variation 4)."
+    "AUTH-NO-EXTERNAL": "Glue's Google sign-in works only through Firebase signInWithPopup. The browser sign-in page loads that one library, pinned to an exact version, and nothing else (Permitted Variation 4).",
+    "ERR-EXIT": "`glue watch` runs until Ctrl-C and holds a live connection open. After it disconnects it exits at once, so a socket that is slow to close cannot keep the command running."
   }
 }
