@@ -10,6 +10,7 @@
 - The two refusals of `glue send` that exit 2 are JSON when the output is piped, like every other error.
 - `quote` checks Glue links in the text, as `send` and `edit` already did.
 - Upload and retry progress no longer mixes with errors in piped output.
+- `axios`, which the chat service's library uses, moves to a release with a security fix.
 
 ## 2.4.1
 
